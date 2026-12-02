@@ -1,11 +1,24 @@
 import type { Metadata } from 'next';
 import { Suspense } from 'react';
 import { ConfigPanel, ConfigPanelSkeleton } from '@/components/workspace/config-panel';
-import { getConfiguration, getDefaultConfiguration } from '@/lib/api/queries';
+import { getConfiguration, getDefaultConfiguration, getPublishedConfigurations } from '@/lib/api/queries';
 import { DATASET_ID } from '@/lib/dataset';
 import { getUsername } from '@/lib/session';
 
 export const metadata: Metadata = { title: 'Shared configuration · Configurable Map' };
+
+/**
+ * Prerenders the configurations that are public at build time. Returning
+ * params also opts the route into incremental prerendering: a configuration
+ * published later is served the shell on its first visit, then re-rendered in
+ * the background with its id and cached for the next visitor. Private
+ * configurations are never listed. The default is always published, so the
+ * list is never empty (Cache Components requires at least one param).
+ */
+export async function generateStaticParams() {
+  const published = await getPublishedConfigurations(DATASET_ID);
+  return published.map((configuration) => ({ id: configuration.id }));
+}
 
 /**
  * "/c/[id]": one saved configuration (the share link). The id is URL data, so
