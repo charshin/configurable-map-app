@@ -25,6 +25,12 @@ A full-stack app for saving, reopening and publishing ArcGIS map display configu
 - **Prefetching only happens in production builds.** `next dev` never prefetches.
 - **Browser tests:** `pnpm --filter web build:e2e && pnpm --filter web test:instant` (port 3100). That test build doesn't do background ISR upgrades, so it can't test them.
 
+## Deployment
+- **Live on Vercel + Neon (Singapore):** two Vercel projects from this repo, `configurable-map-web` and `configurable-map-api`. Live links, steps and a diagram are in README's Deployment section; general Vercel lessons are in the `deploy-vercel` user skill.
+- **A push to `main` deploys production.** The API build also runs `prisma migrate deploy` against Neon. Push to `main` only when the user asks.
+- **The web build reads the live production API** (`generateStaticParams` on `/c/[id]`). When the API contract changes, deploy the API first.
+- **`API_URL` on Vercel must end in `/api`.** The deployed API rejects requests without `X-Api-Key` (`API_SHARED_SECRET`), except `/api/health` and the docs. Both variables are Sensitive, so `vercel env pull` reads them as empty.
+
 ## Gotchas specific to this app
 - **`/c/[id]` uses `generateStaticParams`** (published configuration ids), which is what makes per-URL ISR work. `params` is awaited inside `<Suspense>`.
 - **Large Suspense boundaries are outlined by React:** a direct load of a prerendered `/c/[id]` can show `ConfigPanelSkeleton` for about 300 ms. This is intended behaviour, and we accept it. Don't add boundaries around static or above-the-fold content. Details: `docs/react-outlining.md`.
