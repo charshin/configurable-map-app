@@ -9,6 +9,11 @@ the default, save their own, and publish them for others.
 - **Shared:** one zod schema package used by both
 - **Tooling:** pnpm workspaces and Turborepo
 
+**Live demo:** [configurable-map-web.vercel.app](https://configurable-map-web.vercel.app)
+· a published share link: [/c/019ab000-…0002](https://configurable-map-web.vercel.app/c/019ab000-0000-7000-8000-000000000002)
+· API reference: [configurable-map-api.vercel.app/api/docs](https://configurable-map-api.vercel.app/api/docs)
+(hosted on Vercel and Neon in Singapore; see [Deployment](#deployment))
+
 ## Contents
 
 1. [Overview](#1-overview)
@@ -258,6 +263,31 @@ Both apps deploy to **Vercel** as two projects from this one repository, with
 tiers. Vercel runs Cache Components, Partial Prefetching and ISR with no
 adapter, and the NestJS API becomes a single Vercel Function.
 
+```mermaid
+flowchart LR
+  USER["Browser"]
+
+  subgraph Vercel["Vercel (functions in sin1, Singapore)"]
+    CDN["Edge cache<br/>prerendered pages (ISR),<br/>static assets"]
+    WEB["configurable-map-web<br/>Next.js functions"]
+    API["configurable-map-api<br/>NestJS as one function"]
+  end
+
+  NEON[("Neon Postgres<br/>aws-ap-southeast-1")]
+  ARC["ArcGIS Online"]
+
+  USER -- "pages, RSC payloads,<br/>Server Actions" --> CDN
+  CDN -- "miss, dynamic content" --> WEB
+  WEB -- "HTTPS + X-Api-Key<br/>+ X-User-Id" --> API
+  API -- "pooled connection" --> NEON
+  API -- "layer fields" --> ARC
+  USER -- "map tiles, features" --> ARC
+```
+
+Only the web app's server calls the API. The API is public on its own
+`*.vercel.app` URL, so it rejects any request without the shared secret in
+`X-Api-Key` (401), except `/api/health` and the docs.
+
 1. **Database.** In the Vercel dashboard, add Neon from the Marketplace. Pick
    AWS Asia Pacific (Singapore), `aws-ap-southeast-1`: both `vercel.json`
    files pin functions to Vercel's Singapore region, `sin1`, so the
@@ -271,7 +301,8 @@ adapter, and the NestJS API becomes a single Vercel Function.
    `prisma migrate deploy`; a failed migration fails the deploy.
 3. **Seed once:** `DATABASE_URL=<Neon direct URL> pnpm --filter api db:seed`.
 4. **Web project.** Import the same repo with root directory `apps/web`. Set
-   `API_URL` to `https://<api-project>.vercel.app/api` and `API_SHARED_SECRET`
+   `API_URL` to `https://<api-project>.vercel.app/api` (including `/api`:
+   without it the build's API calls get 404) and `API_SHARED_SECRET`
    to the same value. [`apps/web/vercel.json`](apps/web/vercel.json) builds
    through Turborepo too.
 
@@ -305,7 +336,11 @@ The full, generated reference is the OpenAPI document at
 **`/api/docs`** (Swagger UI) and **`/api/docs-json`**, generated from the shared
 zod schemas. This section summarises it.
 
-- **Base URL:** `http://localhost:4000/api`
+- **Base URL:** `http://localhost:4000/api` locally; deployed at
+  [`https://configurable-map-api.vercel.app/api`](https://configurable-map-api.vercel.app/api/docs),
+  where every endpoint except `/api/health` also needs the shared secret in
+  `X-Api-Key`. Locally `API_SHARED_SECRET` is unset, so no key is needed and
+  Swagger's "Try it out" works.
 - **Format:** JSON request and response bodies
 - **Identity:** the `X-User-Id` header carries the caller's username. Endpoints that need a user respond 401 without it. Only the web app's server calls the API. With real authentication, it would forward a verified token instead (see [Assumptions](#5-assumptions-and-trade-offs)).
 
