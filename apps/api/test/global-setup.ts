@@ -8,7 +8,9 @@ import { testDatabaseUrl } from './test-database.js';
  * rows it creates.
  */
 export default function setup() {
-  const env = { ...process.env, DATABASE_URL: testDatabaseUrl() };
+  // Both: prisma.config.ts prefers DATABASE_URL_UNPOOLED, which a .env pulled
+  // from Vercel would set to the deployed database.
+  const env = { ...process.env, DATABASE_URL: testDatabaseUrl(), DATABASE_URL_UNPOOLED: testDatabaseUrl() };
   execSync('prisma migrate deploy', { env, stdio: 'inherit' });
   execSync('prisma db seed', { env, stdio: 'inherit' });
 }

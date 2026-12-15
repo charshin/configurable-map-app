@@ -231,6 +231,8 @@ picker group has something in it. Seeding is idempotent.
 | `apps/api/.env` | `PORT` | `4000` | API port |
 | `apps/api/.env` | `DATABASE_URL` | `postgresql://confmap:confmap@localhost:5433/confmap?schema=public` | Database, matching `docker-compose.yml`. Set `POSTGRES_PORT` for Compose if 5433 is taken. |
 | `apps/web/.env.local` | `API_URL` | `http://localhost:4000/api` | Where Next.js calls the API (server to server only) |
+| both | `API_SHARED_SECRET` | unset | Secret the web app sends in `X-Api-Key`. When the API has one, every route except `/api/health` requires it. Leave it unset locally; it's required on Vercel (see [Deployment](#deployment)). |
+| `apps/api/.env` | `DATABASE_URL_UNPOOLED` | unset | Direct database URL for migrations, when `DATABASE_URL` goes through a pooler (Neon). Falls back to `DATABASE_URL`. |
 
 ### Production build
 
@@ -248,6 +250,35 @@ pnpm --filter web start               # http://localhost:3000
 `pnpm build` builds everything, but needs the API already running for the web
 step. Turborepo can't express "this task needs a server running", so web
 builds aren't cached.
+
+### Deployment
+
+Both apps deploy to **Vercel** as two projects from this one repository, with
+**Neon** Postgres added through the Vercel Marketplace. All of it fits the free
+tiers. Vercel runs Cache Components, Partial Prefetching and ISR with no
+adapter, and the NestJS API becomes a single Vercel Function.
+
+1. **Database.** In the Vercel dashboard, add Neon from the Marketplace. Pick
+   AWS Asia Pacific (Singapore), `aws-ap-southeast-1`: both `vercel.json`
+   files pin functions to Vercel's Singapore region, `sin1`, so the
+   web → API → database hops stay in one region. The integration sets `DATABASE_URL` (pooled) and
+   `DATABASE_URL_UNPOOLED` (direct) on the projects you connect it to.
+2. **API project.** Import the repo, set the root directory to `apps/api`
+   (Vercel detects NestJS) and connect Neon. Add `API_SHARED_SECRET`
+   (`openssl rand -hex 32`). [`apps/api/vercel.json`](apps/api/vercel.json)
+   builds through Turborepo, so the shared package and the Prisma client exist
+   before Nest compiles. On production deploys it then runs
+   `prisma migrate deploy`; a failed migration fails the deploy.
+3. **Seed once:** `DATABASE_URL=<Neon direct URL> pnpm --filter api db:seed`.
+4. **Web project.** Import the same repo with root directory `apps/web`. Set
+   `API_URL` to `https://<api-project>.vercel.app/api` and `API_SHARED_SECRET`
+   to the same value. [`apps/web/vercel.json`](apps/web/vercel.json) builds
+   through Turborepo too.
+
+**Deploy order.** The web build prerenders with the API's live data. Vercel
+builds both projects in parallel on a push, so the web build reads the API
+that is already live. When a change alters the API's responses, deploy the API
+first, then redeploy the web app.
 
 ### Tests
 

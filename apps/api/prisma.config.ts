@@ -14,6 +14,8 @@ export default defineConfig({
     seed: 'tsx prisma/seed.ts',
   },
   datasource: {
-    url: process.env.DATABASE_URL,
+    // Migrations need a direct connection; Neon's pooled URL (DATABASE_URL in
+    // production) goes through PgBouncer. The Neon integration sets both.
+    url: process.env.DATABASE_URL_UNPOOLED ?? process.env.DATABASE_URL,
   },
 });

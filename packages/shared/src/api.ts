@@ -9,6 +9,13 @@ import { configurationSchema } from './configuration.js';
  */
 export const USER_ID_HEADER = 'x-user-id';
 
+/**
+ * Header carrying the secret shared by the web app (BFF) and the API. When the
+ * API is deployed at a public URL, it rejects requests without it, so only the
+ * BFF can call it (and set X-User-Id).
+ */
+export const API_KEY_HEADER = 'x-api-key';
+
 export const usernameSchema = z
   .string()
   .trim()

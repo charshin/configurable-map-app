@@ -30,7 +30,8 @@
         "!.next/cache/**"
       ],
       "env": [
-        "API_URL"
+        "API_URL",
+        "API_SHARED_SECRET"
       ],
       "cache": false
     },

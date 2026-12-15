@@ -1,5 +1,5 @@
 import 'server-only';
-import { type ApiErrorCode, apiErrorBodySchema, USER_ID_HEADER } from '@confmap/shared';
+import { API_KEY_HEADER, type ApiErrorCode, apiErrorBodySchema, USER_ID_HEADER } from '@confmap/shared';
 import type { z } from 'zod';
 
 /** An error response from the API, in its `{ error: { code, message, details? } }` shape. */
@@ -42,6 +42,9 @@ export async function apiRequest<T extends z.ZodType>(
   const headers: Record<string, string> = { accept: 'application/json' };
   if (body !== undefined) headers['content-type'] = 'application/json';
   if (userId) headers[USER_ID_HEADER] = userId;
+  // Required by the deployed API (see ApiKeyGuard); unset locally.
+  const apiKey = process.env.API_SHARED_SECRET;
+  if (apiKey) headers[API_KEY_HEADER] = apiKey;
 
   const response = await fetch(`${apiBaseUrl()}${path}`, {
     method,
