@@ -164,6 +164,20 @@ describe('Configurations API (e2e)', () => {
     await http.get('/api/configurations/not-a-uuid').expect(400);
   });
 
+  it('serves Swagger UI from versioned, immutable asset URLs', async () => {
+    const page = await http.get('/api/docs').expect(200);
+    expect(page.headers['cache-control']).toBe('public, max-age=0, s-maxage=31536000');
+    const assets = [...page.text.matchAll(/(?:src|href)="([^"]+)"/g)].map(([, url]) => url);
+    expect(assets).toHaveLength(5);
+    for (const url of assets) {
+      expect(url).toMatch(/^\/api\/docs\/assets\/\d+\.\d+\.\d+\//);
+      const asset = await http.get(url).expect(200);
+      expect(asset.headers['cache-control']).toContain('immutable');
+    }
+    const doc = await http.get('/api/docs-json').expect(200);
+    expect(doc.headers['cache-control']).toBe('public, max-age=0, s-maxage=31536000');
+  });
+
   it('publishes an OpenAPI document covering every endpoint', async () => {
     const doc = await http.get('/api/docs-json').expect(200);
     expect(Object.keys(doc.body.paths)).toEqual(
