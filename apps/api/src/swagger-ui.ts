@@ -90,6 +90,8 @@ window.ui = SwaggerUIBundle({
   url: '${jsonPath}',
   dom_id: '#swagger-ui',
   deepLinking: true,
+  // Keeps the key entered under Authorize across reloads (in localStorage).
+  persistAuthorization: true,
   presets: [SwaggerUIBundle.presets.apis, SwaggerUIStandalonePreset],
   plugins: [SwaggerUIBundle.plugins.DownloadUrl],
   layout: 'StandaloneLayout',

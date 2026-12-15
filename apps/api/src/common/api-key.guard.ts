@@ -1,16 +1,29 @@
 import { timingSafeEqual } from 'node:crypto';
 import { API_KEY_HEADER } from '@confmap/shared';
-import { type CanActivate, type ExecutionContext, Injectable, SetMetadata } from '@nestjs/common';
+import {
+  applyDecorators,
+  type CanActivate,
+  type ExecutionContext,
+  Injectable,
+  SetMetadata,
+} from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { Reflector } from '@nestjs/core';
+import { ApiSecurity } from '@nestjs/swagger';
 import type { Request } from 'express';
 import type { Env } from '../config/env.js';
 import { ApiException } from './api.exception.js';
 
 const IS_PUBLIC = 'confmap:isPublic';
 
-/** Marks a route as callable without the shared secret (for example, health checks). */
-export const Public = () => SetMetadata(IS_PUBLIC, true);
+/** The OpenAPI security scheme for X-Api-Key, required by every operation unless @Public(). */
+export const API_KEY_SCHEME = 'api-key';
+
+/**
+ * Marks a route as callable without the shared secret (for example, health checks).
+ * `ApiSecurity({})` documents that: an empty requirement means no key is needed.
+ */
+export const Public = () => applyDecorators(SetMetadata(IS_PUBLIC, true), ApiSecurity({}));
 
 /**
  * Lets only the web app (BFF) call the API. The BFF sends the shared secret in

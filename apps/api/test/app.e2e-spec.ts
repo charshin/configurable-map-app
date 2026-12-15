@@ -190,5 +190,8 @@ describe('Configurations API (e2e)', () => {
         '/api/configurations/{id}/publish',
       ]),
     );
+    // Every operation needs X-Api-Key except the health check.
+    expect(doc.body.security).toEqual([{ 'api-key': [] }]);
+    expect(doc.body.paths['/api/health'].get.security).toEqual([{}]);
   });
 });
